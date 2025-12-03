@@ -15,9 +15,11 @@ import java.util.Map;
 @CrossOrigin(origins = "*")
 public class CartController {
     private final CartService cartService;
+    private final io.micrometer.core.instrument.MeterRegistry meterRegistry;
 
-    public CartController(CartService cartService) {
+    public CartController(CartService cartService, io.micrometer.core.instrument.MeterRegistry meterRegistry) {
         this.cartService = cartService;
+        this.meterRegistry = meterRegistry;
     }
 
     @PostMapping("/add")
@@ -26,6 +28,10 @@ public class CartController {
         Integer quantity = Integer.valueOf(request.get("quantity").toString());
 
         CartItemDTO cartItem = cartService.addToCart(productId, quantity);
+
+        // Track cart addition
+        meterRegistry.counter("cart_additions_total").increment();
+
         return ResponseEntity.ok(cartItem);
     }
 

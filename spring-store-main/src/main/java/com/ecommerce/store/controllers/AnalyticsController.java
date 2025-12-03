@@ -23,4 +23,10 @@ public class AnalyticsController {
         meterRegistry.counter("checkout_initiated_total").increment();
         return ResponseEntity.ok().build();
     }
+
+    @PostMapping("/checkout-abandoned")
+    public ResponseEntity<Void> trackCheckoutAbandoned() {
+        meterRegistry.counter("checkout_abandoned_total").increment();
+        return ResponseEntity.ok().build();
+    }
 }

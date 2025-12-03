@@ -254,6 +254,10 @@ function showSuccess(orderData) {
 
 // Back to Products
 function backToProducts() {
+    // Track checkout abandonment
+    fetch(`${API_BASE}/analytics/checkout-abandoned`, { method: 'POST' })
+        .catch(err => console.error('Error tracking analytics:', err));
+
     document.getElementById('productsSection').style.display = 'block';
     document.getElementById('checkoutSection').classList.remove('active');
     document.getElementById('successMessage').classList.remove('active');
