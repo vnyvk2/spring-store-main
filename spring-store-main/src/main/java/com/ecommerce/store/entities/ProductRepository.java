@@ -5,10 +5,9 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.query.Procedure;
-import org.springframework.data.repository.CrudRepository;
+
 import org.springframework.data.repository.query.Param;
 
-import com.ecommerce.store.dtos.ProductSummary;
 import com.ecommerce.store.dtos.ProductSummaryDTO;
 import com.ecommerce.store.repositories.ProductCriteriaRepository;
 

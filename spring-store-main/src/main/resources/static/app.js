@@ -19,7 +19,15 @@ function setupEventListeners() {
     document.getElementById('checkoutBtn').addEventListener('click', showCheckout);
     document.getElementById('checkoutForm').addEventListener('submit', handleCheckout);
     document.getElementById('backToProducts').addEventListener('click', backToProducts);
-    document.getElementById('backToProductsSuccess').addEventListener('click', backToProducts);
+
+    // Auth modal listeners
+    document.getElementById('loginBtn').addEventListener('click', toggleAuthModal);
+    document.getElementById('closeAuth').addEventListener('click', toggleAuthModal);
+    document.getElementById('authOverlay').addEventListener('click', toggleAuthModal);
+    document.getElementById('loginTab').addEventListener('click', () => switchAuthTab('login'));
+    document.getElementById('signupTab').addEventListener('click', () => switchAuthTab('signup'));
+    document.getElementById('loginForm').addEventListener('submit', handleLogin);
+    document.getElementById('signupForm').addEventListener('submit', handleSignup);
 }
 
 // Load Products
@@ -278,3 +286,137 @@ function showNotification(message, type = 'success') {
         setTimeout(() => notification.remove(), 300);
     }, 3000);
 }
+
+// Toggle Auth Modal
+function toggleAuthModal() {
+    const authModal = document.getElementById('authModal');
+    const authOverlay = document.getElementById('authOverlay');
+
+    authModal.classList.toggle('active');
+    authOverlay.classList.toggle('active');
+}
+
+// Switch Auth Tab
+function switchAuthTab(tab) {
+    const loginTab = document.getElementById('loginTab');
+    const signupTab = document.getElementById('signupTab');
+    const loginForm = document.getElementById('loginForm');
+    const signupForm = document.getElementById('signupForm');
+    const authTitle = document.getElementById('authTitle');
+
+    if (tab === 'login') {
+        loginTab.classList.add('active');
+        signupTab.classList.remove('active');
+        loginForm.style.display = 'block';
+        signupForm.style.display = 'none';
+        authTitle.textContent = 'Welcome Back!';
+    } else {
+        signupTab.classList.add('active');
+        loginTab.classList.remove('active');
+        signupForm.style.display = 'block';
+        loginForm.style.display = 'none';
+        authTitle.textContent = 'Create Account';
+    }
+}
+
+// Handle Login
+async function handleLogin(e) {
+    e.preventDefault();
+
+    const formData = new FormData(e.target);
+    const credentials = {
+        email: formData.get('email'),
+        password: formData.get('password')
+    };
+
+    try {
+        const response = await fetch(`${API_BASE}/auth/login`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(credentials)
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+
+            // Store user info
+            sessionStorage.setItem('userEmail', data.email);
+            sessionStorage.setItem('userName', data.name);
+
+            showNotification('Login successful!');
+            toggleAuthModal();
+            updateLoginButton(data.email);
+            e.target.reset();
+        } else {
+            showNotification('Invalid email or password', 'error');
+        }
+    } catch (error) {
+        console.error('Error during login:', error);
+        showNotification('Login failed. Please try again.', 'error');
+    }
+}
+
+// Handle Signup
+async function handleSignup(e) {
+    e.preventDefault();
+
+    const formData = new FormData(e.target);
+    const userData = {
+        name: formData.get('name'),
+        email: formData.get('email'),
+        password: formData.get('password')
+    };
+
+    try {
+        const response = await fetch(`${API_BASE}/auth/signup`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(userData)
+        });
+
+        if (response.ok) {
+            showNotification('Account created successfully! Please login.');
+            switchAuthTab('login');
+            e.target.reset();
+        } else {
+            const error = await response.text();
+            showNotification('Signup failed: ' + error, 'error');
+        }
+    } catch (error) {
+        console.error('Error during signup:', error);
+        showNotification('Signup failed. Please try again.', 'error');
+    }
+}
+
+// Update Login Button
+function updateLoginButton(email) {
+    const loginBtn = document.getElementById('loginBtn');
+    if (email) {
+        loginBtn.textContent = `👤 ${email.split('@')[0]}`;
+        loginBtn.onclick = logout;
+    } else {
+        loginBtn.textContent = '👤 Login';
+        loginBtn.onclick = toggleAuthModal;
+    }
+}
+
+// Logout
+function logout() {
+    sessionStorage.removeItem('authHeader');
+    sessionStorage.removeItem('userEmail');
+    updateLoginButton(null);
+    showNotification('Logged out successfully');
+}
+
+// Check if user is logged in on page load
+document.addEventListener('DOMContentLoaded', () => {
+    const userEmail = sessionStorage.getItem('userEmail');
+    if (userEmail) {
+        updateLoginButton(userEmail);
+    }
+});
+

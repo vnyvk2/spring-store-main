@@ -12,6 +12,7 @@ import com.ecommerce.store.repositories.AddressRepository;
 import com.ecommerce.store.repositories.ProfileRepository;
 import com.ecommerce.store.repositories.UserRepository;
 import com.ecommerce.store.repositories.specifications.ProductSpec;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.math.BigDecimal;
 
@@ -23,8 +24,9 @@ public class UserService {
     private final EntityManager entityManager;
     private final AddressRepository addressRepository;
     private final ProductRepository productRepository;
-    private final CategoryRepository categoryRepository;
+
     private final io.micrometer.core.instrument.MeterRegistry meterRegistry;
+    private final PasswordEncoder passwordEncoder;
 
     @Transactional
     public void showEntityStates() {
@@ -55,7 +57,7 @@ public class UserService {
     }
 
     public void fetchAddress() {
-        var address = addressRepository.findById(1L).orElseThrow();
+        addressRepository.findById(1L).orElseThrow();
     }
 
     public void persistRelated() {
@@ -163,6 +165,7 @@ public class UserService {
 
     @org.springframework.transaction.annotation.Transactional
     public com.ecommerce.store.entities.User registerUser(com.ecommerce.store.entities.User user) {
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
         // Save the user
         var saved = userRepository.save(user);
         // Increment the registration counter
@@ -174,5 +177,29 @@ public class UserService {
     public void printLoyalProfiles() {
         var users = userRepository.findLoyalUsers(2);
         users.forEach(p -> System.out.println(p.getId() + ": " + p.getEmail()));
+    }
+
+    public Iterable<User> getAllUsers() {
+        return userRepository.findAll();
+    }
+
+    public java.util.Optional<User> getUserById(Long id) {
+        return userRepository.findById(id);
+    }
+
+    public User authenticateUser(String email, String password) {
+        try {
+            User user = userRepository.findByEmailSimple(email)
+                    .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
+
+            if (!passwordEncoder.matches(password, user.getPassword())) {
+                throw new RuntimeException("Invalid password for user: " + email);
+            }
+
+            return user;
+        } catch (Exception e) {
+            System.err.println("Authentication error: " + e.getMessage());
+            throw e;
+        }
     }
 }
