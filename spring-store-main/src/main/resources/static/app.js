@@ -31,7 +31,7 @@ async function loadProducts() {
         loadCart();
     } catch (error) {
         console.error('Error loading products:', error);
-        document.getElementById('productsContainer').innerHTML = 
+        document.getElementById('productsContainer').innerHTML =
             '<div class="loading">Error loading products. Please make sure the server is running.</div>';
     }
 }
@@ -39,7 +39,7 @@ async function loadProducts() {
 // Display Products
 function displayProducts() {
     const container = document.getElementById('productsContainer');
-    
+
     if (products.length === 0) {
         container.innerHTML = '<div class="loading">No products available</div>';
         return;
@@ -169,7 +169,7 @@ async function removeFromCart(productId) {
 function toggleCart() {
     const cartModal = document.getElementById('cartModal');
     const cartOverlay = document.getElementById('cartOverlay');
-    
+
     cartModal.classList.toggle('active');
     cartOverlay.classList.toggle('active');
 }
@@ -179,6 +179,10 @@ function showCheckout() {
     toggleCart();
     document.getElementById('productsSection').style.display = 'none';
     document.getElementById('checkoutSection').classList.add('active');
+
+    // Track checkout initiated
+    fetch(`${API_BASE}/analytics/checkout-initiated`, { method: 'POST' })
+        .catch(err => console.error('Error tracking analytics:', err));
 }
 
 // Handle Checkout
@@ -219,7 +223,7 @@ async function handleCheckout(e) {
 function showSuccess(orderData) {
     document.getElementById('checkoutSection').classList.remove('active');
     const successMessage = document.getElementById('successMessage');
-    
+
     successMessage.innerHTML = `
         <div class="success-icon">✅</div>
         <h2>Order Placed Successfully!</h2>
@@ -236,7 +240,7 @@ function showSuccess(orderData) {
             Continue Shopping
         </button>
     `;
-    
+
     successMessage.classList.add('active');
 }
 
@@ -266,9 +270,9 @@ function showNotification(message, type = 'success') {
         box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
     `;
     notification.textContent = message;
-    
+
     document.body.appendChild(notification);
-    
+
     setTimeout(() => {
         notification.style.animation = 'slideOut 0.3s ease';
         setTimeout(() => notification.remove(), 300);

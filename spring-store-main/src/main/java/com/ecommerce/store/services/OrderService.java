@@ -10,9 +10,11 @@ import java.util.Map;
 @Service
 public class OrderService {
     private final CartService cartService;
+    private final io.micrometer.core.instrument.MeterRegistry meterRegistry;
 
-    public OrderService(CartService cartService) {
+    public OrderService(CartService cartService, io.micrometer.core.instrument.MeterRegistry meterRegistry) {
         this.cartService = cartService;
+        this.meterRegistry = meterRegistry;
     }
 
     public Map<String, Object> processCheckout(OrderRequest orderRequest) {
@@ -33,6 +35,9 @@ public class OrderService {
         response.put("total", total);
         response.put("paymentMethod", orderRequest.getPaymentMethod());
         response.put("message", "Order placed successfully!");
+
+        // Increment order completed metric
+        meterRegistry.counter("order_completed_total").increment();
 
         // Clear cart after successful checkout
         cartService.clearCart();
